@@ -110,7 +110,7 @@ export default function CinemaInterior({ onExitToExterior }: Props) {
     else document.exitFullscreen?.().catch(() => {})
   }
 
-  const switchTo3DWalk = () => {
+  const switchTo3DWalk = (empty = false) => {
     const aptObj = apt ?? st().project.apartments.find((a) => a.status !== 'sold')
     if (aptObj) {
       const stationMap: Record<CinemaRoomId, string> = {
@@ -124,16 +124,18 @@ export default function CinemaInterior({ onExitToExterior }: Props) {
       const sid = stationMap[roomId] ?? 's-living'
       st().set({
         viewMode: '3d',
+        interiorMode: '3d',
+        emptyRoom: empty,
         selectedFloor: aptObj.floor,
         selectedApartmentId: aptObj.id,
         stage: 'interior',
-        walkMode: 'guided',
+        walkMode: 'free',
         stationId: sid,
         stationSeq: st().stationSeq + 1,
         roomId: roomId === 'plan' ? 'hall' : roomId,
       })
     } else {
-      st().set({ viewMode: '3d' })
+      st().set({ viewMode: '3d', emptyRoom: empty })
     }
   }
 
@@ -237,108 +239,164 @@ export default function CinemaInterior({ onExitToExterior }: Props) {
               className="absolute inset-0 z-30 h-full w-full object-cover"
             />
           )}
-
-          {/* ─── LEFT EDITORIAL HUD (Matched directly to Reel t=10.2s, 16.5s, 20.0s!) ─── */}
-          <div className="pointer-events-none absolute left-5 top-5 z-20 flex max-w-sm flex-col items-start md:left-8 md:top-7">
-            <button
-              onClick={goBack}
-              className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/45 px-3.5 py-1.5 text-[0.66rem] uppercase tracking-[0.2em] text-white/90 backdrop-blur-md transition-colors hover:border-[var(--color-bronze-soft)] hover:bg-black/70"
-            >
-              <span>←</span>
-              <span>{room.backLabel}</span>
-            </button>
-
-            <div className="mt-5 text-[0.62rem] uppercase tracking-[0.26em] text-[var(--color-bronze-soft)]">
-              {ordinalFloor(floorNum)} · Apt {aptNum} · {type?.name ?? '1 BHK · Cream'}
-            </div>
-            <h2 className="serif mt-1 text-4xl leading-none drop-shadow-[0_4px_20px_rgba(0,0,0,0.65)] md:text-5xl">
-              {room.title}
-            </h2>
-            <p className="mt-2 max-w-xs text-xs leading-relaxed text-white/75">
-              {room.subtitle}
-            </p>
-
-            {/* Minimal vertical room selector (click any room — Bedroom, Bathroom, Kitchen, Balcony, Plan) */}
-            <nav aria-label="Rooms" className="pointer-events-auto mt-6 flex flex-col items-start gap-1.5">
-              {CINEMA_ROOM_ORDER.map((item) => {
-                const active = item.id === roomId
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => navigateTo(item.id)}
-                    className={`group flex items-center gap-2.5 text-left text-[0.68rem] uppercase tracking-[0.2em] transition-all ${
-                      active ? 'text-white font-semibold' : 'text-white/55 hover:text-white/90'
-                    }`}
-                  >
-                    <span
-                      className={`h-px transition-all ${
-                        active ? 'w-6 bg-[var(--color-bronze-soft)]' : 'w-2.5 bg-white/35 group-hover:w-4 group-hover:bg-white/70'
-                      }`}
-                    />
-                    <span>{item.label}</span>
-                  </button>
-                )
-              })}
-            </nav>
-          </div>
-
-          {/* ─── TOP-RIGHT ACTIONS ─── */}
-          <div className="absolute right-5 top-5 z-20 flex flex-wrap items-center justify-end gap-2 md:right-7 md:top-7">
-            <button
-              className="btn !bg-black/45 !px-3 !py-1.5 !text-[0.66rem] backdrop-blur-md"
-              onClick={switchTo3DWalk}
-              title="Open interactive real-time 3D WASD walkthrough of this apartment"
-            >
-              3D Free Walk
-            </button>
-            <button
-              className="btn btn-primary !px-3.5 !py-1.5 !text-[0.66rem]"
-              onClick={() => st().openPanel('enquiry', { apartmentId: apt?.id, floor: apt?.floor, intent: 'enquiry' })}
-            >
-              Enquire
-            </button>
-          </div>
-
-          {/* ─── BOTTOM-LEFT ANGLE / FINISH SWITCHER (e.g. Terrazzo vs White Gloss Tile, Wide vs Reverse) ─── */}
-          {room.variants.length > 1 && (
-            <div className="absolute bottom-5 left-5 z-20 flex flex-wrap items-center gap-1.5 md:bottom-7 md:left-8">
-              {room.variants.map((v, idx) => {
-                const active = (variantIdx[roomId] ?? 0) === idx
-                return (
-                  <button
-                    key={v.id}
-                    onClick={() => setVariantIdx((prev) => ({ ...prev, [roomId]: idx }))}
-                    className={`border px-3 py-1.5 text-[0.66rem] uppercase tracking-[0.16em] backdrop-blur-md transition-colors ${
-                      active
-                        ? 'border-[var(--color-bronze)] bg-[var(--color-bronze)] font-semibold text-[#1b1510]'
-                        : 'border-white/20 bg-black/45 text-white/80 hover:border-white/50'
-                    }`}
-                  >
-                    {v.label}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-
-          {/* ─── BOTTOM-RIGHT FULLSCREEN & EXIT (Matched to Reel bottom-right!) ─── */}
-          <div className="absolute bottom-5 right-5 z-20 flex items-center gap-2 md:bottom-7 md:right-7">
-            <button
-              onClick={toggleFullscreen}
-              className="border border-white/20 bg-black/45 px-2.5 py-1.5 text-xs text-white/85 backdrop-blur-md transition-colors hover:border-white/55"
-              title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-              aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-            >
-              {isFullscreen ? '⤢' : '⛶'}
-            </button>
-            <button
-              onClick={onExitToExterior}
-              className="border border-white/25 bg-black/50 px-3.5 py-1.5 text-[0.66rem] uppercase tracking-[0.2em] text-white/90 backdrop-blur-md transition-colors hover:border-[var(--color-bronze-soft)] hover:bg-black/75"
-            >
-              Exit Tour
-            </button>
-          </div>
         </div>
+      </div>
+
+      {/* ─── FULL-VIEWPORT HUD OVERLAYS (pinned to full 100dvh screen so portrait phones NEVER collide over the 16:9 render!) ─── */}
+      {/* ─── LEFT EDITORIAL HUD ─── */}
+      <div className="pointer-events-none absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] z-20 flex max-w-[54%] flex-col items-start md:left-8 md:top-7 md:max-w-sm">
+        <button
+          onClick={goBack}
+          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/55 px-3 py-1 text-[0.62rem] uppercase tracking-[0.18em] text-white/90 backdrop-blur-md transition-colors hover:border-[var(--color-bronze-soft)] hover:bg-black/70 md:gap-2 md:px-3.5 md:py-1.5 md:text-[0.66rem]"
+        >
+          <span>←</span>
+          <span>{room.backLabel}</span>
+        </button>
+
+        <div className="mt-2.5 text-[0.58rem] uppercase tracking-[0.22em] text-[var(--color-bronze-soft)] md:mt-5 md:text-[0.62rem]">
+          {ordinalFloor(floorNum)} · Apt {aptNum}
+        </div>
+        <h2 className="serif mt-0.5 text-2xl leading-none drop-shadow-[0_4px_20px_rgba(0,0,0,0.65)] sm:text-3xl md:mt-1 md:text-5xl">
+          {room.title}
+        </h2>
+        <p className="mt-2 hidden max-w-xs text-xs leading-relaxed text-white/75 md:block">
+          {room.subtitle}
+        </p>
+
+        {/* Desktop vertical room selector */}
+        <nav aria-label="Rooms" className="pointer-events-auto mt-6 hidden flex-col items-start gap-1.5 md:flex">
+          {CINEMA_ROOM_ORDER.map((item) => {
+            const active = item.id === roomId
+            return (
+              <button
+                key={item.id}
+                onClick={() => navigateTo(item.id)}
+                className={`group flex items-center gap-2.5 text-left text-[0.68rem] uppercase tracking-[0.2em] transition-all ${
+                  active ? 'text-white font-semibold' : 'text-white/55 hover:text-white/90'
+                }`}
+              >
+                <span
+                  className={`h-px transition-all ${
+                    active ? 'w-6 bg-[var(--color-bronze-soft)]' : 'w-2.5 bg-white/35 group-hover:w-4 group-hover:bg-white/70'
+                  }`}
+                />
+                <span>{item.label}</span>
+              </button>
+            )
+          })}
+        </nav>
+      </div>
+
+      {/* ─── TOP-RIGHT ACTIONS ─── */}
+      <div className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-20 flex flex-wrap items-center justify-end gap-1.5 md:right-7 md:top-7 md:gap-2">
+        <button
+          className="btn !bg-black/55 !px-2 !py-1.5 !text-[0.6rem] backdrop-blur-md sm:!px-2.5 md:!px-3 md:!text-[0.66rem]"
+          onClick={() => switchTo3DWalk(false)}
+          title="Open interactive real-time 3D WASD walkthrough of this apartment"
+        >
+          3D Walk
+        </button>
+        <button
+          className="btn !bg-black/55 !px-2 !py-1.5 !text-[0.6rem] backdrop-blur-md sm:!px-2.5 md:!px-3 md:!text-[0.66rem]"
+          onClick={() => switchTo3DWalk(true)}
+          title="Inspect this room empty without furniture or interior objects"
+        >
+          Empty
+        </button>
+        <button
+          className="btn btn-primary !px-2.5 !py-1.5 !text-[0.6rem] md:!px-3.5 md:!text-[0.66rem]"
+          onClick={() => st().openPanel('enquiry', { apartmentId: apt?.id, floor: apt?.floor, intent: 'enquiry' })}
+        >
+          Enquire
+        </button>
+      </div>
+
+      {/* ─── MOBILE BOTTOM ROOM STRIP + VARIANT/EXIT BAR (pinned cleanly to phone bottom safe-area!) ─── */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-4 md:hidden">
+        <div className="no-scrollbar pointer-events-auto flex items-center gap-1.5 overflow-x-auto">
+          {CINEMA_ROOM_ORDER.map((item) => {
+            const active = item.id === roomId
+            return (
+              <button
+                key={item.id}
+                onClick={() => navigateTo(item.id)}
+                className={`shrink-0 border px-3 py-1.5 text-[0.66rem] uppercase tracking-wider backdrop-blur-md ${
+                  active
+                    ? 'border-[var(--color-bronze)] bg-[var(--color-bronze)] font-semibold text-[#1b1510]'
+                    : 'border-white/20 bg-black/55 text-white/85'
+                }`}
+              >
+                {item.label}
+              </button>
+            )
+          })}
+        </div>
+        <div className="pointer-events-auto flex items-center justify-between gap-1.5">
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
+            {room.variants.length > 1 && room.variants.map((v, idx) => {
+              const active = (variantIdx[roomId] ?? 0) === idx
+              return (
+                <button
+                  key={v.id}
+                  onClick={() => setVariantIdx((prev) => ({ ...prev, [roomId]: idx }))}
+                  className={`shrink-0 border px-2.5 py-1.5 text-[0.64rem] uppercase tracking-wider backdrop-blur-md ${
+                    active
+                      ? 'border-[var(--color-bronze)] bg-[var(--color-bronze)] font-semibold text-[#1b1510]'
+                      : 'border-white/20 bg-black/55 text-white/80'
+                  }`}
+                >
+                  {v.label}
+                </button>
+              )
+            })}
+          </div>
+          <button
+            onClick={onExitToExterior}
+            className="shrink-0 border border-white/25 bg-black/60 px-3 py-1.5 text-[0.64rem] uppercase tracking-[0.18em] text-white/90 backdrop-blur-md"
+          >
+            Exit
+          </button>
+        </div>
+      </div>
+
+      {/* ─── DESKTOP BOTTOM-LEFT ANGLE / FINISH SWITCHER ─── */}
+      {room.variants.length > 1 && (
+        <div className="absolute bottom-7 left-8 z-20 hidden flex-wrap items-center gap-1.5 md:flex">
+          {room.variants.map((v, idx) => {
+            const active = (variantIdx[roomId] ?? 0) === idx
+            return (
+              <button
+                key={v.id}
+                onClick={() => setVariantIdx((prev) => ({ ...prev, [roomId]: idx }))}
+                className={`border px-3 py-1.5 text-[0.66rem] uppercase tracking-[0.16em] backdrop-blur-md transition-colors ${
+                  active
+                    ? 'border-[var(--color-bronze)] bg-[var(--color-bronze)] font-semibold text-[#1b1510]'
+                    : 'border-white/20 bg-black/45 text-white/80 hover:border-white/50'
+                }`}
+              >
+                {v.label}
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      {/* ─── DESKTOP BOTTOM-RIGHT FULLSCREEN & EXIT ─── */}
+      <div className="absolute bottom-7 right-7 z-20 hidden items-center gap-2 md:flex">
+        <button
+          onClick={toggleFullscreen}
+          className="border border-white/20 bg-black/45 px-2.5 py-1.5 text-xs text-white/85 backdrop-blur-md transition-colors hover:border-white/55"
+          title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+          aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+        >
+          {isFullscreen ? '⤢' : '⛶'}
+        </button>
+        <button
+          onClick={onExitToExterior}
+          className="border border-white/25 bg-black/50 px-3.5 py-1.5 text-[0.66rem] uppercase tracking-[0.2em] text-white/90 backdrop-blur-md transition-colors hover:border-[var(--color-bronze-soft)] hover:bg-black/75"
+        >
+          Exit Tour
+        </button>
       </div>
     </div>
   )
